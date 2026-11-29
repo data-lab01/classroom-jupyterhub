@@ -1,0 +1,26 @@
+{% extends "templates/page.html" %}
+
+{% block nav_bar_left_items %}
+  {{ super() }}
+  {% if "admin-ui" in parsed_scopes %}
+    <li class="nav-item">
+      <a class="nav-link" href="{{ base_url }}authorize">Authorize Users</a>
+    </li>
+  {% endif %}
+  <li class="nav-item">
+    <a class="nav-link" href="{{ base_url }}change-password">Change Password</a>
+  </li>
+{% endblock nav_bar_left_items %}
+
+{% block announcement %}
+  <div class="container text-center mt-3 mb-2">
+    <h4 class="mb-0">{{ institution_name }}</h4>
+  </div>
+  {{ super() }}
+{% endblock announcement %}
+
+{% block footer %}
+  <footer class="container text-center text-muted small my-4">
+    {{ institution_name }} &middot; Classroom JupyterHub packaged by <strong>{{ author_name }}</strong>
+  </footer>
+{% endblock footer %}

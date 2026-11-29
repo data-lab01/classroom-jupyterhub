@@ -1,0 +1,63 @@
+# Classroom JupyterHub -- packaged by Robert Bakyayita
+# You should NOT need to edit this file. Put your settings in .env
+services:
+  # Downloads the student notebook image in advance (exits immediately)
+  student-image:
+    image: wamarobert/classroom-notebook:1.0.0
+    command: ["true"]
+    restart: "no"
+
+  jupyterhub:
+    image: wamarobert/classroom-jupyterhub:1.0.0
+    container_name: jupyterhub
+    expose:
+      - "8000"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - jupyterhub-data:/srv/jupyterhub/data
+      - ${SUBMISSIONS_DIR:?Set SUBMISSIONS_DIR in .env}:/srv/submissions
+    environment:
+      DOCKER_NETWORK_NAME: jupyterhub-network
+      STUDENT_IMAGE: wamarobert/classroom-notebook:1.0.0
+      INSTITUTION_NAME: ${INSTITUTION_NAME:-Classroom JupyterHub}
+      ADMIN_USERS: ${ADMIN_USERS:?Set ADMIN_USERS in .env}
+      STUDENT_MEM_LIMIT: ${STUDENT_MEM_LIMIT:-2G}
+      STUDENT_CPU_LIMIT: ${STUDENT_CPU_LIMIT:-1}
+      IDLE_TIMEOUT_SECONDS: ${IDLE_TIMEOUT_SECONDS:-3600}
+      COURSE_MATERIALS_DIR: ${COURSE_MATERIALS_DIR:?Set COURSE_MATERIALS_DIR in .env}
+      SUBMISSIONS_DIR: ${SUBMISSIONS_DIR}
+    networks:
+      - jupyterhub-network
+    depends_on:
+      student-image:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  caddy:
+    image: caddy:2
+    container_name: caddy
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:?Set SITE_ADDRESS in .env}
+      LAN_IP: ${LAN_IP:-localhost}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    networks:
+      - jupyterhub-network
+    depends_on:
+      - jupyterhub
+    restart: unless-stopped
+
+volumes:
+  jupyterhub-data:
+  caddy-data:
+  caddy-config:
+
+networks:
+  jupyterhub-network:
+    name: jupyterhub-network

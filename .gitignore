@@ -1,0 +1,17 @@
+# Local settings (contain personal paths, IPs, usernames)
+.env
+# Local HTTPS certificate
+*.crt
+# Student work and course content stay on the server
+submissions/*
+!submissions/.keep
+course-materials/*
+!course-materials/README.md
+release/classroom-jupyterhub/submissions/*
+!release/classroom-jupyterhub/submissions/.keep
+# Build artifacts
+*.zip
+.DS_Store
+.ipynb_checkpoints/
+# Student passwords - never publish
+student-logins/

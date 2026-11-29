@@ -1,0 +1,63 @@
+services:
+  # Builds the image each student's notebook runs in (not started directly)
+  student-image:
+    build: ./student-image
+    image: wamarobert/classroom-notebook:1.0.0
+    command: ["true"]
+    restart: "no"
+
+  jupyterhub:
+    build: ./hub
+    image: wamarobert/classroom-jupyterhub:1.0.0
+    container_name: jupyterhub
+    expose:
+      - "8000"            # only reachable through Caddy, not directly
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock   # lets the hub start student containers
+      - jupyterhub-data:/srv/jupyterhub/data        # user accounts, passwords (hashed), cookie secret
+      - ${SUBMISSIONS_DIR}:/srv/submissions         # so the hub can create each student's folder
+    environment:
+      DOCKER_NETWORK_NAME: jupyterhub-network
+      STUDENT_IMAGE: wamarobert/classroom-notebook:1.0.0
+      INSTITUTION_NAME: ${INSTITUTION_NAME:-Classroom JupyterHub}
+      ADMIN_USERS: ${ADMIN_USERS:-admin}
+      STUDENT_MEM_LIMIT: ${STUDENT_MEM_LIMIT:-2G}
+      STUDENT_CPU_LIMIT: ${STUDENT_CPU_LIMIT:-1}
+      COURSE_MATERIALS_DIR: ${COURSE_MATERIALS_DIR}   # absolute path on the host
+      SUBMISSIONS_DIR: ${SUBMISSIONS_DIR}             # absolute path on the host
+    networks:
+      - jupyterhub-network
+    depends_on:
+      student-image:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  caddy:
+    image: caddy:2
+    container_name: caddy
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+      - "8443:8443"       # optional extra HTTPS port for LAN access (use if 80/443 are blocked on the LAN)
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:-localhost}
+      LAN_IP: ${LAN_IP:-localhost}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data        # TLS certificates
+      - caddy-config:/config
+    networks:
+      - jupyterhub-network
+    depends_on:
+      - jupyterhub
+    restart: unless-stopped
+
+volumes:
+  jupyterhub-data:
+  caddy-data:
+  caddy-config:
+
+networks:
+  jupyterhub-network:
+    name: jupyterhub-network
