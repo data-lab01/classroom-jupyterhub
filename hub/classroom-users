@@ -1,0 +1,140 @@
+#!/usr/bin/env python3
+"""
+Classroom JupyterHub -- user accounts (runs inside the hub container).
+Packaged by Robert Bakyayita · MIT License
+
+  classroom-users add [--lecturer]      < list   one "ID" or "ID, Full Name" per line -> CSV with passwords
+  classroom-users reset-password <user>          -> new random password
+  classroom-users remove <user>
+  classroom-users lecturer <add|remove> <user>
+  classroom-users list
+  classroom-users ensure-admin <user> [password] (used by install.sh; prints a password if one was created)
+  classroom-users volume-name <user>             (the Docker volume holding the user's files)
+"""
+import csv, json, os, re, secrets, sys, urllib.request
+import bcrypt
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker
+from nativeauthenticator.orm import Base, UserInfo
+
+DB = "sqlite:////srv/jupyterhub/data/jupyterhub.sqlite"
+API = "http://localhost:8081/hub/api"
+TOKEN = open("/srv/jupyterhub/data/classroom-api-token").read().strip()
+ALPHABET = "abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+VALID = re.compile(r"^[a-z0-9][a-z0-9._@-]{1,60}$")
+
+engine = create_engine(DB)
+Base.metadata.create_all(engine)
+db = sessionmaker(bind=engine)()
+
+
+def err(msg):
+    print(f"classroom-users: {msg}", file=sys.stderr)
+
+
+def api(method, path, body=None):
+    req = urllib.request.Request(API + path, method=method, data=json.dumps(body).encode() if body is not None else None,
+                                 headers={"Authorization": f"token {TOKEN}", "Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(req, timeout=20) as r:
+            data = r.read()
+            return r.status, (json.loads(data) if data else None)
+    except urllib.error.HTTPError as e:
+        return e.code, None
+
+
+def randpw(n=10):
+    return "".join(secrets.choice(ALPHABET) for _ in range(n))
+
+
+def set_password(user, pw):
+    info = db.query(UserInfo).filter(UserInfo.username == user).first()
+    hashed = bcrypt.hashpw(pw.encode(), bcrypt.gensalt())
+    if info:
+        info.password, info.is_authorized = hashed, True
+    else:
+        db.add(UserInfo(username=user, password=hashed, is_authorized=True))
+    db.commit()
+
+
+def exists(user):
+    return db.query(UserInfo).filter(UserInfo.username == user).first() is not None
+
+
+def cmd_add(lecturer):
+    out = csv.writer(sys.stdout, quoting=csv.QUOTE_ALL, lineterminator="\n")
+    out.writerow(["id", "name", "username", "password", "role"])
+    created = 0
+    for line in sys.stdin:
+        line = line.strip()
+        if not line or line.startswith("#"):
+            continue
+        raw, _, name = line.partition(",")
+        raw, name = raw.strip(), name.strip()
+        user = re.sub(r"\s+", "", raw).lower()
+        if not VALID.match(user):
+            out.writerow([raw, name, "", "", "invalid id (use letters, digits, . _ - @)"]); continue
+        if exists(user):
+            out.writerow([raw, name, user, "", "already exists"]); continue
+        pw = randpw()
+        set_password(user, pw)
+        api("POST", f"/users/{user}")
+        role = "lecturer" if lecturer else "student"
+        if lecturer:
+            api("POST", "/groups/lecturers/users", {"users": [user]})
+        out.writerow([raw, name, user, pw, role]); created += 1
+    err(f"{created} account(s) created.")
+
+
+def main(argv):
+    cmd = argv[1] if len(argv) > 1 else ""
+    if cmd == "add":
+        cmd_add("--lecturer" in argv)
+    elif cmd == "reset-password":
+        user = (argv[2] if len(argv) > 2 else "").lower()
+        if not exists(user):
+            err(f"no such user: {user}"); return 1
+        pw = randpw(); set_password(user, pw); print(f"{user},{pw}")
+    elif cmd == "remove":
+        user = (argv[2] if len(argv) > 2 else "").lower()
+        api("DELETE", f"/users/{user}/server")
+        db.query(UserInfo).filter(UserInfo.username == user).delete(); db.commit()
+        code, _ = api("DELETE", f"/users/{user}")
+        err(f"removed {user}" if code in (204, 404) else f"could not remove {user} (HTTP {code})")
+    elif cmd == "lecturer":
+        action, user = (argv[2] if len(argv) > 2 else ""), (argv[3] if len(argv) > 3 else "").lower()
+        if action not in ("add", "remove") or not user:
+            err("usage: lecturer <add|remove> <user>"); return 1
+        api("POST", f"/users/{user}")
+        code, _ = api("POST" if action == "add" else "DELETE", "/groups/lecturers/users", {"users": [user]})
+        err(f"{user} {'is now a lecturer' if action == 'add' else 'is no longer a lecturer'}" if code in (200, 201, 204)
+            else f"could not update lecturers (HTTP {code})")
+    elif cmd == "list":
+        _, users = api("GET", "/users")
+        rows = {u["name"]: u for u in (users or [])}
+        local = {i.username for i in db.query(UserInfo).all()}
+        print("username,role,admin,last_activity")
+        for name in sorted(set(rows) | local):
+            u = rows.get(name, {})
+            role = "admin" if u.get("admin") else ("lecturer" if set(u.get("groups", [])) & {"lecturers", "lecturer", "staff"} else "student")
+            print(f"{name},{role},{'yes' if u.get('admin') else 'no'},{(u.get('last_activity') or 'never')[:16].replace('T', ' ')}")
+    elif cmd == "ensure-admin":
+        user = (argv[2] if len(argv) > 2 else "").lower()
+        if not VALID.match(user):
+            err("invalid admin username"); return 1
+        if exists(user):
+            err(f"administrator {user} already exists"); return 0
+        pw = argv[3] if len(argv) > 3 else randpw(16)
+        set_password(user, pw); api("POST", f"/users/{user}")
+        print(pw)
+    elif cmd == "volume-name":
+        import string, escapism
+        user = (argv[2] if len(argv) > 2 else "").lower()
+        print("jupyterhub-user-" + escapism.escape(user, safe=set(string.ascii_lowercase + string.digits), escape_char="-").lower())
+    else:
+        print(__doc__.strip()); return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

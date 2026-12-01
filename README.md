@@ -1,55 +1,193 @@
-# Classroom JupyterHub
+# Classroom JupyterHub 2.0
 
-*By **Robert Bakyayita** · MIT License*
+*Packaged by **Robert Bakyayita** · MIT License*
 
-A ready-to-run JupyterHub for teaching. Students create their own accounts, the
-lecturer approves them, and each student gets a private JupyterLab in the browser.
-It includes shared course materials, assignment submission, and automatic HTTPS.
+A ready-to-run, multi-user **JupyterHub** for universities. Every student and researcher gets a private
+JupyterLab in the browser, with course materials from their lecturers and one place to hand in assignments.
+Accounts come from a class list or from the **university login** (eduGAIN, campus directory, Microsoft/Google).
 
-## 👉 Institutions: start here
-Download the **[latest release](../../releases/latest)** (`classroom-jupyterhub.zip`),
-or use the [`release/classroom-jupyterhub`](release/classroom-jupyterhub) folder.
-Then follow its **[README](release/classroom-jupyterhub/README.md)**. You edit 5 settings
-and run one command. You don't need to build anything, because the images are on Docker Hub:
+**Features**
+- **JupyterHub 6.2**, with a **private, locked-down container for each user** (memory, CPU and process limits, idle shutdown)
+- A **scientific Python environment** (pandas, NumPy, SciPy, statsmodels, scikit-learn, matplotlib, seaborn, Excel/SPSS import),
+  pinned so every installation is identical
+- **Two sign-in modes:**
+  - **Local accounts:** bulk creation from a student-ID list, with **printable login slips** and an optional self-signup page with approval
+  - **University login:** single sign-on through [Classroom Identity](https://github.com/data-lab01/classroom-identity)
+    (Keycloak). Lecturer and staff roles are applied automatically.
+- **Course materials** (lecturers edit, students read), and **assignment submission** (a private `submit` folder for each student,
+  with lecturers seeing everyone's)
+- **Examples and guides** in every account: a first-steps notebook, a complete data analysis, and student and lecturer guides
+- A **professional sign-in page**, with all text editable in `.env`
+- **HTTPS** with Caddy, and full **backup and restore** that includes every user's files
 
-- [`wamarobert/classroom-jupyterhub`](https://hub.docker.com/r/wamarobert/classroom-jupyterhub): the hub, which handles logins, admin pages and branding
-- [`wamarobert/classroom-notebook`](https://hub.docker.com/r/wamarobert/classroom-notebook): each student's JupyterLab
+The example settings are for **Uganda Martyrs University, Nkozi**.
 
-Both images run on Intel/AMD (amd64) and ARM (arm64) servers.
+Docker images (linux/amd64, linux/arm64):
+[`wamarobert/classroom-jupyterhub`](https://hub.docker.com/r/wamarobert/classroom-jupyterhub) ·
+[`wamarobert/classroom-notebook`](https://hub.docker.com/r/wamarobert/classroom-notebook)
 
-## Features
-- Students sign up with a username and password, and the lecturer approves each account
-  (powered by NativeAuthenticator)
-- Each student has their own isolated container, with limits on memory and CPU (powered by DockerSpawner)
-- A **course-materials** folder: students can read it, lecturers can edit it
-- **Assignment submission**: each student has a private `submit/` folder, and the lecturer sees everyone's work
-- Idle servers shut down automatically
-- HTTPS through Caddy, using Let's Encrypt for domains or a local certificate for IP addresses
-- The institution's name appears on every page
+---
 
-## Repository layout
-| Path | What it is |
+## What's new in 2.0
+| | 1.0 | 2.0 |
+|---|---|---|
+| Installing | Download a zip and edit files | `get-kit` and a guided `install.sh` from Docker Hub |
+| Administration | Docker commands | `manage.sh`: status, accounts, lecturers, backup, restore, update |
+| Accounts | Students self-register, and the first admin must sign up first | Bulk accounts with printable slips. The installer creates the administrator. |
+| University login | — | Single sign-on with Classroom Identity (eduGAIN, LDAP, Microsoft, Google) |
+| Lecturers | Only admins could edit course materials | A **lecturer role**: edit course materials and see all submissions |
+| Sign-in page | The default | A branded two-panel design, with the text in `.env` |
+| Examples | — | Example notebooks and guides in every account |
+| Reproducibility | The notebook was built on `latest` | All versions are pinned |
+| Security | Basic | Container hardening (no privilege escalation, process limits) and tested isolation |
+
+---
+
+## What you need
+- A Linux server (Ubuntu 22.04 or 24.04 recommended) with Docker. The installer can install Docker for you.
+- **About 1–2 GB of RAM per user working at the same time**, plus 2 GB for the system. 4 or more CPU cores, and 50 GB or more of disk.
+- Ports **80** and **443**, and *(recommended)* a domain name such as `jupyter.umu.ac.ug`
+
+## Install (for system administrators)
+```bash
+# 1. Get the deployment kit out of the image
+sudo docker run --rm -v /opt/classroom-jupyterhub:/kit wamarobert/classroom-jupyterhub:2.0.0 get-kit
+
+# 2. Run the installer (it asks for the institution name, web address and administrator username)
+sudo bash /opt/classroom-jupyterhub/install.sh
+```
+The installer checks the server, writes the settings, starts everything and creates the **administrator account**.
+It prints the administrator's username and password at the end.
+
+**Unattended install:**
+```bash
+sudo bash /opt/classroom-jupyterhub/install.sh --yes --name "Uganda Martyrs University, Nkozi" --host jupyter.umu.ac.ug --admin admin
+```
+
+## Accounts
+
+### Local accounts (`AUTH_MODE=local`, the default)
+Make a text file with one person per line (the name is optional):
+```
+2024-B021-10123, Sarah Nakato
+2024-B021-10124, Brian Ssempala
+```
+```bash
+sudo ./manage.sh add-users students.txt               # students
+sudo ./manage.sh add-users staff.txt --lecturer       # lecturers
+```
+- **Username** = the ID in lowercase. **Password** = random, 10 characters.
+- The output is `logins/<date>.csv` and **printable slips**, `logins/<date>.html`.
+- Users change their password with **Change Password** in the menu.
+- To also offer a self-signup page, where new accounts wait for approval under **Authorize Users**, set `ALLOW_SIGNUP=true`.
+
+### University login (`AUTH_MODE=sso`)
+1. On the [Classroom Identity](https://github.com/data-lab01/classroom-identity) server: `sudo ./manage.sh app-config jupyterhub`
+2. Paste the printed lines into `/opt/classroom-jupyterhub/.env` and set `AUTH_MODE=sso`:
+   ```
+   AUTH_MODE=sso
+   SSO_ISSUER_URL=https://login.umu.ac.ug/realms/university
+   SSO_CLIENT_ID=jupyterhub
+   SSO_CLIENT_SECRET=...
+   SSO_LABEL=Uganda Martyrs University, Nkozi login
+   ```
+3. Run `sudo ./manage.sh start`. Accounts are created at first sign-in. People with the university role
+   **lecturer** or **staff** automatically get lecturer rights. `ADMIN_USERS` lists the university usernames of the administrators.
+
+### Lecturers
+Lecturers can **edit `course-materials`** (everyone else can only read it) and **see every student's
+submissions** in `submissions/`. Give someone the role with `sudo ./manage.sh lecturer add <user>`, or with `--lecturer`
+when creating accounts. Administrators always have lecturer rights.
+
+## Folders each user sees
+| Folder | Students | Lecturers |
+|---|---|---|
+| their own files | private | private |
+| `examples/` | example notebooks and the student guide | the same, plus the lecturer guide |
+| `course-materials/` | read and copy | **edit** |
+| `submit/` | hand in work (only they and their lecturers can see it) | — |
+| `submissions/` | — | **every student's submitted work** |
+
+Guides: [docs/STUDENT-GUIDE.md](docs/STUDENT-GUIDE.md) · [docs/LECTURER-GUIDE.md](docs/LECTURER-GUIDE.md)
+
+## Customising the sign-in page
+Edit `.env`, then run `sudo ./manage.sh start` and reload the page:
+
+| Setting | Where it appears |
 |---|---|
-| `release/classroom-jupyterhub/` | **The kit for institutions** (uses the published images) |
-| `hub/` | The source of the hub image: config, templates, Dockerfile |
-| `student-image/` | The source of the student image. Add Python packages to `requirements.txt` |
-| `docker-compose.yml`, `Caddyfile` | Run from source, for development |
+| `INSTITUTION_NAME` | The name at the top left, in the page footer and on the login slips |
+| `LOGIN_TAGLINE` | The large headline on the left |
+| `LOGIN_FEATURES` | The feature list on the left, separated by `;` |
+| `LOGIN_SUBTITLE` | The line under "Sign in" |
+| `LOGIN_NOTICE` | The notice at the bottom, e.g. "Authorised users only. All activity is logged." |
 
-## Developing / building your own version
+## Administration: `manage.sh`
+| Command | What it does |
+|---|---|
+| `sudo ./manage.sh status` | Health check: services, website, sign-in mode, accounts, running user servers, last backup |
+| `sudo ./manage.sh add-users <file> [--lecturer]` | Create accounts, and save the passwords and printable slips |
+| `sudo ./manage.sh reset-password <user>` | Give a user a new random password |
+| `sudo ./manage.sh remove-user <user> [--delete-files]` | Remove an account (files are kept unless you add `--delete-files`) |
+| `sudo ./manage.sh lecturer add\|remove <user>` | Give or remove the lecturer role |
+| `sudo ./manage.sh list-users` | All accounts, with roles and last activity |
+| `sudo ./manage.sh backup` / `restore <folder>` | Accounts, **every user's files**, course materials and submissions |
+| `sudo ./manage.sh update` / `stop` / `start` / `restart` / `uninstall [--purge]` | Service control |
+
+**Nightly backups:** run `sudo crontab -e` and add this line:
+`0 2 * * * cd /opt/classroom-jupyterhub && ./manage.sh backup >> backups/backup.log 2>&1`
+
+## Security
+| | |
+|---|---|
+| Isolation | Each user runs in their own container, with their own private storage volume |
+| Container hardening | No privilege escalation (`no-new-privileges`), no sudo, a process limit, and memory and CPU limits |
+| Course materials | Read-only for students. Each student only sees their own `submit` folder. |
+| Sign-in | Brute-force lockout after 5 failed attempts. Common passwords are rejected. Admin pages are for admins only. |
+| Secrets | `.env`, `logins/` and `backups/` are readable by root only. The hub's API token and secrets stay in its data volume. |
+| Network | Only HTTPS (443) and HTTP (80) are published |
+
+## Upgrading from 1.0
+2.0 keeps the same container, network and volume names, so **users' files, accounts, course materials and
+submissions are kept**.
 ```bash
-cp .env.example .env          # edit the paths
-docker compose up -d --build  # builds both images locally and starts everything
+cd /opt/classroom-jupyterhub
+sudo ./manage.sh backup 2>/dev/null || sudo cp -r . ../classroom-jupyterhub-1.0-backup     # 1.0 has no manage.sh
+sudo docker run --rm -v "$PWD:/kit" wamarobert/classroom-jupyterhub:2.0.0 get-kit           # adds the new kit files
+# In .env: rename SITE_ADDRESS to JUPYTERHUB_HOST (the old name still works), and add the new settings from .env.example
+sudo docker compose up -d
 ```
-Publishing a new version for amd64 and arm64:
+
+## Building the images yourself
 ```bash
-docker buildx build --platform linux/amd64,linux/arm64 \
-  -t <you>/classroom-notebook:1.0.1 --push student-image
-docker buildx build --platform linux/amd64,linux/arm64 \
-  -t <you>/classroom-jupyterhub:1.0.1 --push hub
+git clone https://github.com/data-lab01/classroom-jupyterhub.git && cd classroom-jupyterhub
+./sync-kit.sh                                       # copy the kit into hub/kit/ (needed for get-kit)
+docker buildx build --platform linux/amd64,linux/arm64 -t <you>/classroom-notebook:2.0.0 --push notebook
+docker buildx build --platform linux/amd64,linux/arm64 -t <you>/classroom-jupyterhub:2.0.0 --push hub
 ```
-Then update the version in `release/classroom-jupyterhub/docker-compose.yml`.
+| Folder | Contents |
+|---|---|
+| `hub/` | The hub image: pinned JupyterHub and authenticators, `jupyterhub_config.py`, the sign-in template and `classroom-users` |
+| `notebook/` | The user image: `scipy-notebook` (pinned date tag), `requirements.txt` (add packages here) and `examples/` |
+| root | The deployment kit: `docker-compose.yml`, `Caddyfile`, `.env.example`, `install.sh`, `manage.sh` and `docs/` |
+
+**Automated builds:** [`.github/workflows/docker-publish.yml`](.github/workflows/docker-publish.yml) builds and publishes both
+images for both platforms when you push a version tag (`git tag v2.0.1 && git push origin v2.0.1`). Add the repository secrets
+`DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN` first. If you change the image names, also change them in `docker-compose.yml`.
+
+## Troubleshooting
+- **Start with** `sudo ./manage.sh status`.
+- **A user's server doesn't start:** check `sudo ./manage.sh logs`. Usually the server is out of memory, in which case lower `STUDENT_MEM_LIMIT` or add RAM.
+- **A student can't save into `submit`:** run `sudo chown -R 1000:100 /opt/classroom-jupyterhub/submissions`.
+- **University login error:** check the `SSO_*` lines against `./manage.sh app-info jupyterhub` on the identity server.
+
+---
 
 ## License
-[MIT](LICENSE) © 2026 Robert Bakyayita. Built on [JupyterHub](https://jupyter.org/hub)
-and the [Jupyter Docker Stacks](https://jupyter-docker-stacks.readthedocs.io/)
-(BSD 3-Clause).
+The kit and scripts are released under the [MIT License](LICENSE). © 2026 Robert Bakyayita. JupyterHub and the Jupyter Docker Stacks are
+© Project Jupyter (BSD 3-Clause). This project isn't affiliated with or endorsed by Project Jupyter.
+
+Packaged by **Robert Bakyayita**. Companion projects:
+[Classroom Identity](https://github.com/data-lab01/classroom-identity) ·
+[Classroom GitLab](https://github.com/data-lab01/classroom-gitlab) ·
+[Classroom RStudio](https://github.com/data-lab01/classroom-rstudio) ·
+[Classroom Overleaf](https://github.com/data-lab01/classroom-overleaf)

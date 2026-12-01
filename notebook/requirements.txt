@@ -1,0 +1,4 @@
+# Extra Python packages for every user, one per line (scipy-notebook already includes pandas, numpy,
+# scipy, statsmodels, scikit-learn, matplotlib, seaborn). Rebuild the image after editing.
+openpyxl
+pyreadstat

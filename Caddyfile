@@ -1,11 +1,12 @@
 {
-	# Browsers send no hostname when connecting to a bare IP; use the LAN IP's certificate then.
 	default_sni {$LAN_IP:localhost}
 }
 
-{$SITE_ADDRESS:localhost} {
+{$JUPYTERHUB_HOST} {
 	reverse_proxy jupyterhub:8000
-	encode gzip
+	request_body {
+		max_size 500MB
+	}
 	header {
 		Strict-Transport-Security "max-age=31536000"
 		X-Content-Type-Options "nosniff"

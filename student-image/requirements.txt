@@ -1,3 +1,0 @@
-# Add extra packages here, one per line, e.g.:
-# seaborn
-# requests

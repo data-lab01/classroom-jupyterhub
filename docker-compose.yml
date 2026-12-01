@@ -1,57 +1,68 @@
+# Classroom JupyterHub 2.0 -- packaged by Robert Bakyayita
+# You should NOT need to edit this file. Put your settings in .env
 services:
-  # Builds the image each student's notebook runs in (not started directly)
-  student-image:
-    build: ./student-image
-    image: wamarobert/classroom-notebook:1.0.0
+  # Downloads the notebook image in advance (exits immediately)
+  notebook-image:
+    image: wamarobert/classroom-notebook:2.0.0
     command: ["true"]
     restart: "no"
 
   jupyterhub:
-    build: ./hub
-    image: wamarobert/classroom-jupyterhub:1.0.0
+    image: wamarobert/classroom-jupyterhub:2.0.0
     container_name: jupyterhub
+    restart: unless-stopped
     expose:
-      - "8000"            # only reachable through Caddy, not directly
+      - "8000"
     volumes:
-      - /var/run/docker.sock:/var/run/docker.sock   # lets the hub start student containers
-      - jupyterhub-data:/srv/jupyterhub/data        # user accounts, passwords (hashed), cookie secret
-      - ${SUBMISSIONS_DIR}:/srv/submissions         # so the hub can create each student's folder
+      - /var/run/docker.sock:/var/run/docker.sock       # starts each user's container
+      - jupyterhub-data:/srv/jupyterhub/data            # accounts, settings, secrets
+      - ${SUBMISSIONS_DIR:?Set SUBMISSIONS_DIR in .env}:/srv/submissions
     environment:
       DOCKER_NETWORK_NAME: jupyterhub-network
-      STUDENT_IMAGE: wamarobert/classroom-notebook:1.0.0
-      INSTITUTION_NAME: ${INSTITUTION_NAME:-Classroom JupyterHub}
-      ADMIN_USERS: ${ADMIN_USERS:-admin}
-      STUDENT_MEM_LIMIT: ${STUDENT_MEM_LIMIT:-2G}
-      STUDENT_CPU_LIMIT: ${STUDENT_CPU_LIMIT:-1}
-      COURSE_MATERIALS_DIR: ${COURSE_MATERIALS_DIR}   # absolute path on the host
-      SUBMISSIONS_DIR: ${SUBMISSIONS_DIR}             # absolute path on the host
+      STUDENT_IMAGE: wamarobert/classroom-notebook:2.0.0
+      INSTITUTION_NAME: "${INSTITUTION_NAME:?Set INSTITUTION_NAME in .env}"
+      JUPYTERHUB_HOST: "${JUPYTERHUB_HOST:-${SITE_ADDRESS:-localhost}}"
+      ADMIN_USERS: "${ADMIN_USERS:?Set ADMIN_USERS in .env}"
+      AUTH_MODE: "${AUTH_MODE:-local}"
+      ALLOW_SIGNUP: "${ALLOW_SIGNUP:-false}"
+      SSO_ISSUER_URL: "${SSO_ISSUER_URL:-}"
+      SSO_CLIENT_ID: "${SSO_CLIENT_ID:-jupyterhub}"
+      SSO_CLIENT_SECRET: "${SSO_CLIENT_SECRET:-}"
+      SSO_LABEL: "${SSO_LABEL:-}"
+      JUPYTERHUB_CRYPT_KEY: "${JUPYTERHUB_CRYPT_KEY:-}"
+      LOGIN_TAGLINE: "${LOGIN_TAGLINE:-}"
+      LOGIN_FEATURES: "${LOGIN_FEATURES:-}"
+      LOGIN_SUBTITLE: "${LOGIN_SUBTITLE:-}"
+      LOGIN_NOTICE: "${LOGIN_NOTICE:-}"
+      STUDENT_MEM_LIMIT: "${STUDENT_MEM_LIMIT:-2G}"
+      STUDENT_CPU_LIMIT: "${STUDENT_CPU_LIMIT:-1}"
+      IDLE_TIMEOUT_SECONDS: "${IDLE_TIMEOUT_SECONDS:-3600}"
+      COURSE_MATERIALS_DIR: "${COURSE_MATERIALS_DIR:?Set COURSE_MATERIALS_DIR in .env}"
+      SUBMISSIONS_DIR: "${SUBMISSIONS_DIR}"
     networks:
       - jupyterhub-network
     depends_on:
-      student-image:
+      notebook-image:
         condition: service_completed_successfully
-    restart: unless-stopped
 
   caddy:
     image: caddy:2
-    container_name: caddy
+    container_name: jupyterhub-caddy
+    restart: unless-stopped
     ports:
-      - "80:80"
-      - "443:443"
-      - "443:443/udp"
-      - "8443:8443"       # optional extra HTTPS port for LAN access (use if 80/443 are blocked on the LAN)
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
     environment:
-      SITE_ADDRESS: ${SITE_ADDRESS:-localhost}
+      JUPYTERHUB_HOST: "${JUPYTERHUB_HOST:-${SITE_ADDRESS:-localhost}}"
       LAN_IP: ${LAN_IP:-localhost}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
-      - caddy-data:/data        # TLS certificates
+      - caddy-data:/data
       - caddy-config:/config
     networks:
       - jupyterhub-network
     depends_on:
       - jupyterhub
-    restart: unless-stopped
 
 volumes:
   jupyterhub-data:

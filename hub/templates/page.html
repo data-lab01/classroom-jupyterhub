@@ -1,26 +1,100 @@
 {% extends "templates/page.html" %}
+{# Classroom JupyterHub 2.0 -- packaged by Robert Bakyayita. All text comes from .env (template_vars). #}
+
+{% block nav_bar %}{% if user %}{{ super() }}{% endif %}{% endblock nav_bar %}
 
 {% block nav_bar_left_items %}
   {{ super() }}
-  {% if "admin-ui" in parsed_scopes %}
-    <li class="nav-item">
-      <a class="nav-link" href="{{ base_url }}authorize">Authorize Users</a>
-    </li>
+  {% if auth_mode != "sso" %}
+    {% if "admin-ui" in parsed_scopes %}
+      <li class="nav-item"><a class="nav-link" href="{{ base_url }}authorize">Authorize Users</a></li>
+    {% endif %}
+    <li class="nav-item"><a class="nav-link" href="{{ base_url }}change-password">Change Password</a></li>
   {% endif %}
-  <li class="nav-item">
-    <a class="nav-link" href="{{ base_url }}change-password">Change Password</a>
-  </li>
 {% endblock nav_bar_left_items %}
 
 {% block announcement %}
-  <div class="container text-center mt-3 mb-2">
-    <h4 class="mb-0">{{ institution_name }}</h4>
+{% if not user %}
+<style>
+  :root { --sl-left:#2a2826; --sl-right:#312e2c; --sl-line:#45413e; --sl-text:#f3f0ec; --sl-muted:#b4ada6;
+          --sl-input:#3a3734; --sl-input-line:#57524e; --sl-red:#e2553f; --sl-teal:#5aaed1; --sl-teal-hover:#74c0e0; --sl-ink:#0f2632; }
+  html, body { background:var(--sl-right) !important; color:var(--sl-text) !important; color-scheme:dark; }
+  body { font-family:-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif; padding-left:45%; min-height:100vh; box-sizing:border-box; }
+  .cr-panel { position:fixed; top:0; left:0; bottom:0; width:45%; box-sizing:border-box; padding:34px 4vw; background:var(--sl-left);
+              border-right:1px solid var(--sl-line); display:flex; flex-direction:column; }
+  .cr-brand { display:flex; align-items:center; gap:12px; font-weight:600; font-size:16px; }
+  .cr-logo { width:40px; height:40px; border-radius:10px; background:var(--sl-red); color:#fff; display:flex; align-items:center; justify-content:center; }
+  .cr-logo svg { width:22px; height:22px; }
+  .cr-hero { margin:auto 0; max-width:440px; }
+  .cr-headline { font-size:30px; line-height:1.22; font-weight:700; margin:0 0 26px; color:var(--sl-text); }
+  .cr-features { list-style:none; margin:0; padding:0; }
+  .cr-features li { display:flex; align-items:center; gap:12px; font-size:15px; color:#e2ddd8; padding:7px 0; }
+  .cr-features svg { width:20px; height:20px; color:var(--sl-red); flex:0 0 auto; }
+  .cr-credit { font-size:11.5px; color:#8f8881; }
+  .cr-head { max-width:380px; margin:14vh auto 0; padding:0 16px; }
+  .cr-head h1 { font-size:24px; font-weight:650; margin:0 0 6px; color:var(--sl-text); }
+  .cr-head p { color:var(--sl-muted); font-size:14px; margin:0; }
+  #login-main, .login-container, main .container { max-width:380px !important; margin:18px auto 0 !important; padding:0 16px !important; }
+  .auth-form-header { display:none !important; }
+  .auth-form-body { background:none !important; border:0 !important; padding:0 !important; box-shadow:none !important; width:100% !important; }
+  .auth-form-body label { color:#d9d4ce !important; font-size:13px; font-weight:600; }
+  .auth-form-body .form-control, #username_input, #password_input { background:var(--sl-input) !important; border:1px solid var(--sl-input-line) !important;
+      color:var(--sl-text) !important; -webkit-text-fill-color:var(--sl-text) !important; border-radius:8px !important; padding:11px 12px 11px 40px !important;
+      background-repeat:no-repeat !important; background-position:13px center !important; background-size:17px 17px !important; }
+  #username_input { background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23b4ada6' stroke-width='1.8' stroke-linecap='round'%3E%3Ccircle cx='12' cy='8' r='4'/%3E%3Cpath d='M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6'/%3E%3C/svg%3E") !important; }
+  #password_input { background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23b4ada6' stroke-width='1.8' stroke-linecap='round'%3E%3Crect x='5' y='11' width='14' height='10' rx='2'/%3E%3Cpath d='M8 11V8a4 4 0 0 1 8 0v3'/%3E%3C/svg%3E") !important; }
+  .auth-form-body .form-control:focus { border-color:var(--sl-teal) !important; box-shadow:0 0 0 3px rgba(90,174,209,.22) !important; }
+  .btn-jupyter, .btn-primary, input[type=submit], .service-login a.btn { background:var(--sl-teal) !important; border:0 !important; color:var(--sl-ink) !important;
+      border-radius:8px !important; font-weight:600 !important; width:100%; padding:11px 0 !important; }
+  .btn-jupyter:hover, .btn-primary:hover, .service-login a.btn:hover { background:var(--sl-teal-hover) !important; }
+  #login-main { display:block !important; height:auto !important; }
+  .auth-form-body .input-group { position:relative; display:block; }
+  .auth-form-body .input-group #password_input { width:100% !important; padding-right:44px !important; }
+  .input-group-addon { position:absolute; right:6px; top:50%; transform:translateY(-50%); z-index:5; background:none; border:0; padding:0; }
+  #eye, #toggle_password_visibility { font-size:0 !important; width:32px; height:32px; border:0 !important; border-radius:6px; cursor:pointer;
+      background:transparent no-repeat center/18px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23b4ada6' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z'/%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3C/svg%3E") !important; }
+  #password_input[type=text] ~ .input-group-addon #eye, #toggle_password_visibility[aria-pressed=true] {
+      background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23b4ada6' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4.1M6.6 6.6C3.7 8.4 2 12 2 12s3.5 7 10 7a9.6 9.6 0 0 0 5.4-1.6'/%3E%3Cpath d='M9.9 9.9a3 3 0 0 0 4.2 4.2'/%3E%3C/svg%3E") !important; }
+  #eye:hover, #toggle_password_visibility:hover { background-color:rgba(255,255,255,.06) !important; }
+  #toggle_password_visibility { position:absolute; right:6px; top:50%; transform:translateY(-50%); z-index:5; }
+  #toggle_password_visibility i { display:none; }
+  #insecure-login-warning { max-width:380px; margin:12px auto; }
+  .service-login { margin:18px 0 0 !important; padding:0 !important; text-align:center; }
+  .service-login a.btn { display:block; font-size:15px !important; line-height:1.35; padding:12px 14px !important; }
+  a { color:var(--sl-teal); } hr { border-color:var(--sl-line); opacity:1; }
+  .alert, .login_error { background:#3b2f2c !important; color:#ffb3a6 !important; border:0 !important; border-radius:8px; }
+  .cr-notice { max-width:380px; margin:20px auto 40px; padding:16px 16px 0; border-top:1px solid var(--sl-line); color:var(--sl-muted);
+               font-size:12.5px; display:flex; gap:8px; align-items:center; box-sizing:border-box; }
+  .cr-notice svg { width:15px; height:15px; flex:0 0 auto; }
+  @media (max-width:860px) {
+    body { padding-left:0; }
+    .cr-panel { position:static; width:auto; padding:22px 20px; border-right:0; border-bottom:1px solid var(--sl-line); }
+    .cr-hero { margin:18px 0 0; } .cr-headline { font-size:22px; margin:0; } .cr-features, .cr-credit { display:none; }
+    .cr-head { margin-top:26px; }
+  }
+</style>
+<div class="cr-panel">
+  <div class="cr-brand"><span class="cr-logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V10M19 21V10M9 21v-7M15 21v-7M2 10l10-6 10 6"/></svg></span><span>{{ institution_name }}</span></div>
+  <div class="cr-hero">
+    <h2 class="cr-headline">{{ login_tagline }}</h2>
+    <ul class="cr-features">
+      {% for f in login_features %}
+      <li>{% if loop.index0 % 3 == 0 %}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m8 10 3 2-3 2M13 14h3"/></svg>{% elif loop.index0 % 3 == 1 %}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V5a2 2 0 0 1 2-2h9l5 5v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M14 3v5h5"/></svg>{% else %}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10 12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 2 9 2 12 0v-5"/></svg>{% endif %}<span>{{ f }}</span></li>
+      {% endfor %}
+    </ul>
   </div>
-  {{ super() }}
+  <div class="cr-credit">Classroom JupyterHub &middot; packaged by {{ author_name }}</div>
+</div>
+<div class="cr-head"><h1>Sign in</h1><p>{{ login_subtitle }}</p></div>
+{% else %}
+{{ super() }}
+{% endif %}
 {% endblock announcement %}
 
 {% block footer %}
-  <footer class="container text-center text-muted small my-4">
-    {{ institution_name }} &middot; Classroom JupyterHub packaged by <strong>{{ author_name }}</strong>
-  </footer>
+{% if not user %}
+<div class="cr-notice"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 5 6v5c0 4.5 3 8.3 7 10 4-1.7 7-5.5 7-10V6l-7-3z"/><path d="m9 12 2 2 4-4"/></svg><span>{{ login_notice }}</span></div>
+{% else %}
+<footer class="container text-center text-muted small my-4">{{ institution_name }} &middot; Classroom JupyterHub packaged by {{ author_name }}</footer>
+{% endif %}
 {% endblock footer %}
