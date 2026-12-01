@@ -32,7 +32,10 @@ The same guides are in this repository: [STUDENT-GUIDE.md](STUDENT-GUIDE.md) and
 The examples live in [`notebook/examples/`](../notebook/examples) in the source repository.
 
 **They are tested on every build.** The notebook image's Dockerfile runs every `*.ipynb` in `notebook/examples/`
-from top to bottom, and **the build fails if any cell errors**. A broken example never reaches your users. When a
+from top to bottom, and **the build fails if any cell errors**. A broken example never reaches your users.
+The check runs on **native** builds: the arm64 image is checked when built on Apple Silicon, and the amd64 image when
+built on an Intel/AMD machine or by the GitHub Actions workflow. Emulated cross-platform builds skip it, because a
+Python kernel can't start under emulation, and say so in the build log. When a
 package update changes behaviour, you'll find out at build time and not in the middle of a class.
 
 ### Changing or adding an example

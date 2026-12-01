@@ -17,10 +17,18 @@ COPY 10-classroom-examples.sh /usr/local/bin/before-notebook.d/10-classroom-exam
 RUN chmod 755 /usr/local/bin/before-notebook.d/10-classroom-examples.sh && chmod -R a+rX /opt/classroom
 USER ${NB_UID}
 
-# Keep the examples working: every example notebook is run during the build, and the build fails if one breaks
-RUN mkdir /tmp/example-check && cp -r /opt/classroom/examples/. /tmp/example-check/ && cd /tmp/example-check && \
-    for nb in *.ipynb; do \
-      echo "Checking example $nb" && \
-      jupyter nbconvert --to notebook --execute --ExecutePreprocessor.timeout=600 --ExecutePreprocessor.startup_timeout=600 --output "/tmp/checked-$nb" "$nb" || exit 1; \
-    done && \
-    rm -rf /tmp/example-check /tmp/checked-* "/home/${NB_USER}/.cache" "/home/${NB_USER}/.local/share/jupyter/runtime"
+# Keep the examples working: every example notebook is run during the build, and the build fails if one breaks.
+# (Emulated cross-platform builds can't start a Python kernel, so the check runs on native builds:
+#  arm64 on Apple Silicon, amd64 on GitHub Actions / Intel servers.)
+ARG BUILDPLATFORM
+ARG TARGETPLATFORM
+RUN if [ "${BUILDPLATFORM}" != "${TARGETPLATFORM}" ]; then \
+      echo "Example check skipped: emulated ${TARGETPLATFORM} build (it runs on native ${TARGETPLATFORM} builds)"; \
+    else \
+      mkdir /tmp/example-check && cp -r /opt/classroom/examples/. /tmp/example-check/ && cd /tmp/example-check && \
+      for nb in *.ipynb; do \
+        echo "Checking example $nb" && \
+        jupyter nbconvert --to notebook --execute --ExecutePreprocessor.timeout=600 --output "/tmp/checked-$nb" "$nb" || exit 1; \
+      done && \
+      rm -rf /tmp/example-check /tmp/checked-* "/home/${NB_USER}/.cache" "/home/${NB_USER}/.local/share/jupyter/runtime"; \
+    fi
