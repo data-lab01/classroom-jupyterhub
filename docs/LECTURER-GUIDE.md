@@ -18,3 +18,10 @@ As a lecturer you can do everything students can, plus:
 ## Accounts
 The system administrator creates accounts from your class list (`manage.sh add-users`), and gives you the lecturer
 role (`manage.sh lecturer add <you>`). With the university login, lecturers and staff get their role automatically.
+
+## The examples folder
+Your `examples` folder has the same notebooks as the students' (`01-first-steps`, `02-data-analysis`), plus this guide.
+They're handy for a first-week demonstration. Notebooks for your own course belong in `course-materials/<course>/`.
+To change the examples for the whole institution, ask the administrator (see `docs/EXAMPLES.md` in the
+Classroom JupyterHub repository).
+

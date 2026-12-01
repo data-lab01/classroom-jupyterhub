@@ -16,3 +16,11 @@ COPY examples/ /opt/classroom/examples/
 COPY 10-classroom-examples.sh /usr/local/bin/before-notebook.d/10-classroom-examples.sh
 RUN chmod 755 /usr/local/bin/before-notebook.d/10-classroom-examples.sh && chmod -R a+rX /opt/classroom
 USER ${NB_UID}
+
+# Keep the examples working: every example notebook is run during the build, and the build fails if one breaks
+RUN mkdir /tmp/example-check && cp -r /opt/classroom/examples/. /tmp/example-check/ && cd /tmp/example-check && \
+    for nb in *.ipynb; do \
+      echo "Checking example $nb" && \
+      jupyter nbconvert --to notebook --execute --ExecutePreprocessor.timeout=600 --output "/tmp/checked-$nb" "$nb" || exit 1; \
+    done && \
+    rm -rf /tmp/example-check /tmp/checked-* "/home/${NB_USER}/.cache" "/home/${NB_USER}/.local/share/jupyter/runtime"

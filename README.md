@@ -110,6 +110,24 @@ when creating accounts. Administrators always have lecturer rights.
 
 Guides: [docs/STUDENT-GUIDE.md](docs/STUDENT-GUIDE.md) · [docs/LECTURER-GUIDE.md](docs/LECTURER-GUIDE.md)
 
+## Examples
+Every account gets an `examples` folder, so people can start in their first minute:
+
+| File | What it shows |
+|---|---|
+| `START-HERE.md` | A welcome: the folders, everyday tasks, and how to hand in work |
+| `01-first-steps.ipynb` | Load a CSV with pandas, summarise it, make a first chart |
+| `02-data-analysis.ipynb` | A complete analysis: a chi-square test, logistic regression with odds ratios, a figure, saving results |
+| `data/health_survey.csv` | A synthetic (made-up) health survey to practise on |
+| `LECTURER-GUIDE.md` | Lecturers and admins only: course materials, submissions, running a practical session |
+
+- **Always working:** every example notebook is run during the image build, and the build fails if one breaks.
+- **Kept up to date:** new examples from an updated image are added when a user's server starts. Users' own changes
+  are never overwritten. To get a fresh copy, rename the `examples` folder and restart the server.
+- **Your own examples:** edit `notebook/examples/` and rebuild. For a single course, use `course-materials/` (no rebuild needed).
+
+Details: **[docs/EXAMPLES.md](docs/EXAMPLES.md)**
+
 ## Customising the sign-in page
 Edit `.env`, then run `sudo ./manage.sh start` and reload the page:
 
@@ -167,7 +185,7 @@ docker buildx build --platform linux/amd64,linux/arm64 -t <you>/classroom-jupyte
 | Folder | Contents |
 |---|---|
 | `hub/` | The hub image: pinned JupyterHub and authenticators, `jupyterhub_config.py`, the sign-in template and `classroom-users` |
-| `notebook/` | The user image: `scipy-notebook` (pinned date tag), `requirements.txt` (add packages here) and `examples/` |
+| `notebook/` | The user image: `scipy-notebook` (pinned date tag), `requirements.txt` (add packages here) and `examples/` (run and checked on every build, see [docs/EXAMPLES.md](docs/EXAMPLES.md)) |
 | root | The deployment kit: `docker-compose.yml`, `Caddyfile`, `.env.example`, `install.sh`, `manage.sh` and `docs/` |
 
 **Automated builds:** [`.github/workflows/docker-publish.yml`](.github/workflows/docker-publish.yml) builds and publishes both
