@@ -21,6 +21,6 @@ USER ${NB_UID}
 RUN mkdir /tmp/example-check && cp -r /opt/classroom/examples/. /tmp/example-check/ && cd /tmp/example-check && \
     for nb in *.ipynb; do \
       echo "Checking example $nb" && \
-      jupyter nbconvert --to notebook --execute --ExecutePreprocessor.timeout=600 --output "/tmp/checked-$nb" "$nb" || exit 1; \
+      jupyter nbconvert --to notebook --execute --ExecutePreprocessor.timeout=600 --ExecutePreprocessor.startup_timeout=600 --output "/tmp/checked-$nb" "$nb" || exit 1; \
     done && \
     rm -rf /tmp/example-check /tmp/checked-* "/home/${NB_USER}/.cache" "/home/${NB_USER}/.local/share/jupyter/runtime"
