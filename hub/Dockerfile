@@ -4,7 +4,7 @@ LABEL org.opencontainers.image.title="Classroom JupyterHub" \
       org.opencontainers.image.description="JupyterHub for universities: per-user containers, bulk accounts or university single sign-on, course materials, assignment submission, branded sign-in." \
       org.opencontainers.image.authors="Robert Bakyayita" \
       org.opencontainers.image.vendor="Robert Bakyayita" \
-      org.opencontainers.image.version="2.0.0" \
+      org.opencontainers.image.version="2.0.1" \
       org.opencontainers.image.licenses="MIT" \
       org.opencontainers.image.source="https://github.com/data-lab01/classroom-jupyterhub"
 

@@ -73,7 +73,7 @@ else:
 
 # ---------- One private, locked-down container per user ----------
 c.JupyterHub.spawner_class = "dockerspawner.DockerSpawner"
-c.DockerSpawner.image = env("STUDENT_IMAGE") or "wamarobert/classroom-notebook:2.0.0"
+c.DockerSpawner.image = env("STUDENT_IMAGE") or "wamarobert/classroom-notebook:2.0.1"
 c.DockerSpawner.network_name = env("DOCKER_NETWORK_NAME") or "jupyterhub-network"
 c.DockerSpawner.remove = True
 c.DockerSpawner.notebook_dir = "/home/jovyan/work"

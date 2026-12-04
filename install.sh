@@ -16,7 +16,7 @@
 # =====================================================================
 set -euo pipefail
 
-KIT_VERSION="2.0.0"
+KIT_VERSION="2.0.1"
 KIT_URL="https://github.com/data-lab01/classroom-jupyterhub/archive/refs/tags/v${KIT_VERSION}.tar.gz"
 DIR="/opt/classroom-jupyterhub"
 NAME=""; HOST=""; ADMIN=""; ASSUME_YES=0

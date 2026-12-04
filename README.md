@@ -51,7 +51,7 @@ Docker images (linux/amd64, linux/arm64):
 ## Install (for system administrators)
 ```bash
 # 1. Get the deployment kit out of the image
-sudo docker run --rm -v /opt/classroom-jupyterhub:/kit wamarobert/classroom-jupyterhub:2.0.0 get-kit
+sudo docker run --rm -v /opt/classroom-jupyterhub:/kit wamarobert/classroom-jupyterhub:2.0.1 get-kit
 
 # 2. Run the installer (it asks for the institution name, web address and administrator username)
 sudo bash /opt/classroom-jupyterhub/install.sh
@@ -129,7 +129,8 @@ Every account gets an `examples` folder, so people can start in their first minu
 Details: **[docs/EXAMPLES.md](docs/EXAMPLES.md)**
 
 ## Customising the sign-in page
-Edit `.env`, then run `sudo ./manage.sh start` and reload the page:
+The sign-in page has a light, clean design with your university's name. Edit `.env`, then run
+`sudo ./manage.sh start` (not `restart`) and reload the page:
 
 | Setting | Where it appears |
 |---|---|
@@ -138,6 +139,9 @@ Edit `.env`, then run `sudo ./manage.sh start` and reload the page:
 | `LOGIN_FEATURES` | The feature list on the left, separated by `;` |
 | `LOGIN_SUBTITLE` | The line under "Sign in" |
 | `LOGIN_NOTICE` | The notice at the bottom, e.g. "Authorised users only. All activity is logged." |
+
+The name is also in `LOGIN_SUBTITLE`, so change both. Step-by-step instructions for changing the university name,
+the web address and the colours: **[docs/CUSTOMISING.md](docs/CUSTOMISING.md)**
 
 ## Administration: `manage.sh`
 | Command | What it does |
@@ -164,13 +168,23 @@ Edit `.env`, then run `sudo ./manage.sh start` and reload the page:
 | Secrets | `.env`, `logins/` and `backups/` are readable by root only. The hub's API token and secrets stay in its data volume. |
 | Network | Only HTTPS (443) and HTTP (80) are published |
 
+## Upgrading from 2.0.0 to 2.0.1
+2.0.1 has a light sign-in page and lets `reset-password` give a password to an administrator added to `ADMIN_USERS`
+after installation (see [CHANGELOG.md](CHANGELOG.md)). Accounts, files and settings are kept:
+```bash
+cd /opt/classroom-jupyterhub
+sudo ./manage.sh backup
+sudo docker run --rm -v "$PWD:/kit" wamarobert/classroom-jupyterhub:2.0.1 get-kit
+sudo ./manage.sh update
+```
+
 ## Upgrading from 1.0
 2.0 keeps the same container, network and volume names, so **users' files, accounts, course materials and
 submissions are kept**.
 ```bash
 cd /opt/classroom-jupyterhub
 sudo ./manage.sh backup 2>/dev/null || sudo cp -r . ../classroom-jupyterhub-1.0-backup     # 1.0 has no manage.sh
-sudo docker run --rm -v "$PWD:/kit" wamarobert/classroom-jupyterhub:2.0.0 get-kit           # adds the new kit files
+sudo docker run --rm -v "$PWD:/kit" wamarobert/classroom-jupyterhub:2.0.1 get-kit           # adds the new kit files
 # In .env: rename SITE_ADDRESS to JUPYTERHUB_HOST (the old name still works), and add the new settings from .env.example
 sudo docker compose up -d
 ```
@@ -179,8 +193,8 @@ sudo docker compose up -d
 ```bash
 git clone https://github.com/data-lab01/classroom-jupyterhub.git && cd classroom-jupyterhub
 ./sync-kit.sh                                       # copy the kit into hub/kit/ (needed for get-kit)
-docker buildx build --platform linux/amd64,linux/arm64 -t <you>/classroom-notebook:2.0.0 --push notebook
-docker buildx build --platform linux/amd64,linux/arm64 -t <you>/classroom-jupyterhub:2.0.0 --push hub
+docker buildx build --platform linux/amd64,linux/arm64 -t <you>/classroom-notebook:2.0.1 --push notebook
+docker buildx build --platform linux/amd64,linux/arm64 -t <you>/classroom-jupyterhub:2.0.1 --push hub
 ```
 | Folder | Contents |
 |---|---|

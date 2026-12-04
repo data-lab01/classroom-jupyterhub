@@ -3,12 +3,12 @@
 services:
   # Downloads the notebook image in advance (exits immediately)
   notebook-image:
-    image: wamarobert/classroom-notebook:2.0.0
+    image: wamarobert/classroom-notebook:2.0.1
     command: ["true"]
     restart: "no"
 
   jupyterhub:
-    image: wamarobert/classroom-jupyterhub:2.0.0
+    image: wamarobert/classroom-jupyterhub:2.0.1
     container_name: jupyterhub
     restart: unless-stopped
     expose:
@@ -19,7 +19,7 @@ services:
       - ${SUBMISSIONS_DIR:?Set SUBMISSIONS_DIR in .env}:/srv/submissions
     environment:
       DOCKER_NETWORK_NAME: jupyterhub-network
-      STUDENT_IMAGE: wamarobert/classroom-notebook:2.0.0
+      STUDENT_IMAGE: wamarobert/classroom-notebook:2.0.1
       INSTITUTION_NAME: "${INSTITUTION_NAME:?Set INSTITUTION_NAME in .env}"
       JUPYTERHUB_HOST: "${JUPYTERHUB_HOST:-${SITE_ADDRESS:-localhost}}"
       ADMIN_USERS: "${ADMIN_USERS:?Set ADMIN_USERS in .env}"

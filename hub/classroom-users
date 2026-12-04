@@ -93,7 +93,11 @@ def main(argv):
     elif cmd == "reset-password":
         user = (argv[2] if len(argv) > 2 else "").lower()
         if not exists(user):
-            err(f"no such user: {user}"); return 1
+            # an account the hub knows but without a local password yet, e.g. an administrator
+            # added to ADMIN_USERS after installation: give it one
+            code, _ = api("GET", f"/users/{user}")
+            if code != 200 or not VALID.match(user):
+                err(f"no such user: {user}"); return 1
         pw = randpw(); set_password(user, pw); print(f"{user},{pw}")
     elif cmd == "remove":
         user = (argv[2] if len(argv) > 2 else "").lower()

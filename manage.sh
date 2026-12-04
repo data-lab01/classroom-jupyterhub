@@ -8,7 +8,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 DC="docker compose"
 KEEP_BACKUPS=${KEEP_BACKUPS:-7}
-HUB_IMAGE=$(grep -m1 -oE 'wamarobert/classroom-jupyterhub:[^ ]+' docker-compose.yml || echo wamarobert/classroom-jupyterhub:2.0.0)
+HUB_IMAGE=$(grep -m1 -oE 'wamarobert/classroom-jupyterhub:[^ ]+' docker-compose.yml || echo wamarobert/classroom-jupyterhub:2.0.1)
 
 bold() { printf '\033[1m%s\033[0m\n' "$*"; }
 ok()   { printf '  \033[32m✔\033[0m %s\n' "$*"; }

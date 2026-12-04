@@ -1,9 +1,9 @@
 #!/bin/bash
 # Copies the Classroom JupyterHub deployment kit out of this image (new install or upgrade).
-#   docker run --rm -v /opt/classroom-jupyterhub:/kit wamarobert/classroom-jupyterhub:2.0.0 get-kit
+#   docker run --rm -v /opt/classroom-jupyterhub:/kit wamarobert/classroom-jupyterhub:2.0.1 get-kit
 # Your settings (.env), accounts and files are never touched. Replaced kit files are kept as <name>.previous
 set -e
-[ -d /kit ] || { echo "Mount a folder at /kit, e.g.:  docker run --rm -v /opt/classroom-jupyterhub:/kit wamarobert/classroom-jupyterhub:2.0.0 get-kit"; exit 1; }
+[ -d /kit ] || { echo "Mount a folder at /kit, e.g.:  docker run --rm -v /opt/classroom-jupyterhub:/kit wamarobert/classroom-jupyterhub:2.0.1 get-kit"; exit 1; }
 for f in /opt/classroom/kit/* /opt/classroom/kit/.env.example; do
   n=$(basename "$f")
   if [ -f "/kit/$n" ]; then
@@ -13,6 +13,6 @@ for f in /opt/classroom/kit/* /opt/classroom/kit/.env.example; do
   rm -rf "/kit/$n"; cp -r "$f" "/kit/$n"
 done
 chmod +x /kit/install.sh /kit/manage.sh
-printf '\nClassroom JupyterHub kit 2.0.0 is ready (packaged by Robert Bakyayita).\n'
+printf '\nClassroom JupyterHub kit 2.0.1 is ready (packaged by Robert Bakyayita).\n'
 if [ -f /kit/.env ]; then printf 'Upgrade: compare .env with the new .env.example, then run:  sudo ./manage.sh start\n\n'
 else printf 'Next step -- run the installer on this server:\n\n    sudo bash <the folder you mounted>/install.sh\n\n'; fi
