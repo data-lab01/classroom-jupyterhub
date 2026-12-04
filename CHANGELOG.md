@@ -9,8 +9,11 @@
   (before, it said "no such user").
 - New guide: [docs/CUSTOMISING.md](docs/CUSTOMISING.md): changing the university name, the sign-in text, the web
   address and the colours.
-- Images: `wamarobert/classroom-jupyterhub:2.0.1` and `wamarobert/classroom-notebook:2.0.1` (the notebook is unchanged
-  from 2.0.0 apart from its version number).
+- New **system administrator guide** ([docs/ADMIN-GUIDE.md](docs/ADMIN-GUIDE.md)) and a documentation index
+  ([docs/README.md](docs/README.md)). The student and lecturer guides are expanded: first sign-in, handing in work,
+  marking, semester checklists and getting help.
+- Images: `wamarobert/classroom-jupyterhub:2.0.1` and `wamarobert/classroom-notebook:2.0.1` (the notebook's packages and
+  examples are unchanged; its guides are updated).
 
 ## 2.0.0
 - Per-user containers, bulk accounts with login slips or university single sign-on, course materials and

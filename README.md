@@ -43,6 +43,14 @@ Docker images (linux/amd64, linux/arm64):
 
 ---
 
+## Documentation
+| For | Guide |
+|---|---|
+| **Students** | [Student guide](docs/STUDENT-GUIDE.md): signing in, folders, handing in work, getting help |
+| **Lecturers** | [Lecturer guide](docs/LECTURER-GUIDE.md): course materials, practical sessions, marking, semester checklists |
+| **System administrators** | [Administrator guide](docs/ADMIN-GUIDE.md): planning, install, accounts, backups, upgrades, security, troubleshooting |
+| | [Customising](docs/CUSTOMISING.md): university name, sign-in text, web address, colours · [Examples](docs/EXAMPLES.md) · [Changelog](CHANGELOG.md) |
+
 ## What you need
 - A Linux server (Ubuntu 22.04 or 24.04 recommended) with Docker. The installer can install Docker for you.
 - **About 1–2 GB of RAM per user working at the same time**, plus 2 GB for the system. 4 or more CPU cores, and 50 GB or more of disk.
